@@ -1142,7 +1142,9 @@ redrew (a web page) dropped frames. If the picture can't be taken, the backdrop 
 Hyprland blurs it live (`Backdrop` in `gtkkit.py`, `panels-backdrop` in `modules/windowrules.lua`; the bar
 is on the bottom layer, under windows, so it's covered as well); a click there closes the popup. The popup stays on the workspace it opened on: switch away and back
 and it's still there over its backdrop (it's pinned above the backdrop, so that click can't cover it,
-and unpinned while another workspace shows). Settings → Appearance → Panels: on / off, darkness, and Panel opacity
+and unpinned while another workspace shows). A popup opened from a popup (LocalSend's Files… picker)
+adds no second blur: its backdrop is clear, over the first one's, and the popup below is hidden until it
+closes. Settings → Appearance → Panels: on / off, darkness, and Panel opacity
 (how solid the panel's own background is: lower shows more of the blur behind it; the blur is
 Appearance → Blur's, the windows').
 

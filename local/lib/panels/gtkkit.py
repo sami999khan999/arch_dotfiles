@@ -53,6 +53,9 @@ window.backdrop { background: transparent; }   /* behind a popup: Backdrop draws
 window.panel, window.backdrop { backdrop-filter: blur(10px); }
 /* a backdrop showing its still picture: opaque, so Hyprland neither blurs nor draws what's under it */
 window.backdrop.frozen { background: #000000; backdrop-filter: none; }
+/* a popup over another popup: the one below's backdrop already blurs the screen, this one only takes the
+   clicks (a second blurred picture showed the popup below, blurred twice) */
+window.backdrop.clear { background: transparent; backdrop-filter: none; }
 /* a popup over its backdrop asks for none: the backdrop under it is already blurred, and a second blur
    on top (the popup's, redone on each of its redraws over the backdrop's) halved the frame rate on this
    PC's Intel GPU while a panel was open. Through its .85 background the backdrop's blur shows the same */
@@ -736,7 +739,11 @@ class ViewHost:
         win.add_css_class("backdrop")
         mon = self.focused_monitor()
         self.grim = None
-        if mon:   # full size from its first frame: Hyprland stretches a smaller first frame to the rule's
+        if mon and self.backdrop_shown(mon[2]):   # over another popup: its backdrop shows through this one,
+            win.set_default_size(*mon[:2])        # and that popup hides meanwhile (hide_under)
+            win.add_css_class("clear")
+            darken = 0
+        elif mon:   # full size from its first frame: Hyprland stretches a smaller first frame to the rule's
             win.set_default_size(*mon[:2])   # size (a zoomed-in corner)
             try:   # no cursor (grim's default); quarter size: it's blurred anyway, and GTK scales it up
                 self.grim = subprocess.Popen(["grim", "-o", mon[2], "-s", "0.25", "-t", "png", "-l", "0", "-"],
@@ -751,6 +758,45 @@ class ViewHost:
         keys.connect("key-pressed", self._on_key)
         win.add_controller(keys)
         return win
+
+    def backdrop_shown(self, monitor):
+        """Is another popup's backdrop up on this monitor's workspace (any process: the file picker is one)?"""
+        import json
+        try:
+            ws = next(m["activeWorkspace"]["id"] for m in json.loads(hypr_socket("j/monitors") or "[]")
+                      if m["name"] == monitor)
+            return any(c["title"] == "panels-backdrop" and c["workspace"]["id"] == ws
+                       for c in json.loads(hypr_socket("j/clients") or "[]"))
+        except (ValueError, StopIteration, KeyError):
+            return False
+
+    def hide_under(self):
+        """While a popup opened after this one is up, this one is hidden (unmapped): it's pinned, so it stayed
+        above the newer popup's backdrop and showed through that popup (an opacity didn't do: Hyprland's
+        applies to the focused window only, GTK's toplevel one not at all). The backdrops opened after this
+        popup are the ones over it (a newer popup's own is clear: make_backdrop); it's back, pinned again
+        (pin_over_backdrop on map), when they're all gone. Hyprland reuses a closed window's address."""
+        import json
+        try:
+            older = {c["address"][2:] for c in json.loads(hypr_socket("j/clients") or "[]")
+                     if c["title"] == "panels-backdrop"}
+        except (ValueError, KeyError):
+            older = set()
+        over = set()
+
+        def changed(e):
+            kind, _, rest = e.decode(errors="replace").partition(">>")
+            addr = rest.split(",", 1)[0]
+            if kind == "openwindow" and rest.endswith(",panels-backdrop") and addr not in older:
+                over.add(addr)
+                self.win.set_visible(False)
+            elif kind == "closewindow" and addr in over:
+                over.discard(addr)
+                if not over:
+                    self.win.present()
+            elif kind == "closewindow":
+                older.discard(addr)
+        hypr_events(self.win, (b"openwindow>>", b"closewindow>>"), changed)
 
     def focused_monitor(self):
         """The focused monitor's size in layout px and its name (width, height, name), or None."""
@@ -792,8 +838,12 @@ class ViewHost:
         me = self.popup_client()
         if me:
             self.address, self.home = me["address"], me["workspace"]["name"]
+            self.pin_tries = 0
             self.set_pinned(True)
-            self.watch_workspace()
+            if not getattr(self, "watching", False):   # mapped again after hide_under: watched already
+                self.watching = True
+                self.watch_workspace()
+                self.hide_under()
             return False
         self.pin_tries = getattr(self, "pin_tries", 0) + 1
         return self.pin_tries < 30   # Hyprland lists a new window within a few tries of 30 ms

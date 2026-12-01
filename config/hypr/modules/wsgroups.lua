@@ -46,25 +46,51 @@ end
 -- the group rule would switch the screen to the new window's workspace and back again, so while
 -- `class` (a regex: "a|b") is launched its group rules are off and a silent rule sends it to `ws`.
 -- openQuietlyDone(class) puts the group rules back. Keyed by class: the Control Center starting at
--- login and a restore can overlap.
-local quiet = {} -- class -> its silent rule
-local function setGroupRules(class, on)
-    for c in class:gmatch("[^|]+") do
-        local ws = workspaceOfClass((c:gsub("\\(.)", "%1")))   -- escaped (sami\.files) as written
-        if ws and groupRules[ws] then groupRules[ws]:set_enabled(on) end
+-- login and a restore can overlap. A group rule turned off covers its other classes too (a restore
+-- opens sami.docker, whose process opens sami.dokploy as well): those go silently to their own workspace,
+-- not to whichever one is on screen.
+local quiet = {} -- class -> its silent rules
+local function namesOf(class)   -- "sami\.docker|kitty" -> { ["sami.docker"] = true, kitty = true }
+    local names = {}
+    for c in class:gmatch("[^|]+") do names[(c:gsub("\\(.)", "%1"))] = true end   -- escaped as Setups writes it
+    return names
+end
+
+local function groupsOf(class)
+    local found = {}
+    for c in pairs(namesOf(class)) do
+        local ws = workspaceOfClass(c)
+        if ws and groupRules[ws] then found[ws] = true end
     end
+    return found
+end
+
+local function unquiet(class)
+    for _, rule in ipairs(quiet[class] or {}) do rule:set_enabled(false) end
+    quiet[class] = nil
 end
 
 function openQuietly(class, ws)
-    if quiet[class] then quiet[class]:set_enabled(false) end
-    quiet[class] = hl.window_rule({ match = { class = "^(" .. class .. ")$" }, workspace = ws .. " silent" })
-    setGroupRules(class, false)
+    unquiet(class)
+    local rules = { hl.window_rule({ match = { class = "^(" .. class .. ")$" }, workspace = ws .. " silent" }) }
+    local mine = namesOf(class)
+    for gws in pairs(groupsOf(class)) do
+        groupRules[gws]:set_enabled(false)
+        local others = {}
+        for c in pairs(classesOf[gws]) do
+            if not mine[c] then others[#others + 1] = c end
+        end
+        if #others > 0 then
+            rules[#rules + 1] = hl.window_rule({ match = { class = "^(" .. table.concat(others, "|") .. ")$" },
+                                                 workspace = gws .. " silent" })
+        end
+    end
+    quiet[class] = rules
 end
 
 function openQuietlyDone(class)
-    if quiet[class] then quiet[class]:set_enabled(false) end
-    quiet[class] = nil
-    setGroupRules(class, true)
+    unquiet(class)
+    for gws in pairs(groupsOf(class)) do groupRules[gws]:set_enabled(true) end
 end
 
 -- workspaces 1..10 always exist, assigned or not, so waybar always shows all ten.

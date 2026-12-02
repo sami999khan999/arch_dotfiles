@@ -11,6 +11,19 @@ hl.window_rule({
     size              = { "max(monitor_w, monitor_h)*0.25", "min(monitor_w, monitor_h)*0.25" },
     pin               = true,
 })
+-- YouTube Time Tracker's floating player (Alt+F in its popup): the window is
+-- the video, so it floats like Picture-in-Picture, in the bottom-right corner.
+-- Matched by class: Chrome gives the extension's windows "chrome-<extension id>-<profile>"
+-- and only sets the page title after the window has opened, too late for a title rule.
+-- (The id is this unpacked install's; it changes if the extension is loaded from another folder.)
+hl.window_rule({
+    match             = { class = "^(chrome-jaminlolpdogkliibdjbjlnbpkmboilh-.*)$" },
+    float             = true,
+    keep_aspect_ratio = true,
+    size              = { "max(monitor_w, monitor_h)*0.25", "min(monitor_w, monitor_h)*0.25" },
+    move              = { "monitor_w-window_w-24", "monitor_h-window_h-24" },
+    pin               = true,
+})
 
 -- Gaming
 local gamingApps = "^(steam_app.*|gamescope)$"

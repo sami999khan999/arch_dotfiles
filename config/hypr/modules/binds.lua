@@ -48,7 +48,7 @@ bind("SUPER + CTRL + W",             panels .. "netgui.py") -- Network (Manage c
 ---- MENUS ----
 ---------------
 
-bind("SUPER + SPACE",                "walker --nohints")
+bind("SUPER + SPACE",                panels .. "launchergui.py") -- App launcher (= calculates, @ searches the web)
 bind("SUPER + K",                    panels .. "keysgui.py") -- shortcut list
 bind("SUPER + I",                    panels .. "settingsgui.py") -- settings
 bind("SUPER + SHIFT + T",            panels .. "themegui.py") -- colour theme (Tokyo Night, Crimson…)

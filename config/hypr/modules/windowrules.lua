@@ -132,6 +132,7 @@ hl.window_rule({ match = { tag = "floating-window", class = "^(panels\\.system)$
 hl.window_rule({ match = { tag = "floating-window", class = "^(panels\\.audio)$" }, size = { 900, 520 } })
 hl.window_rule({ match = { tag = "floating-window", class = "^(panels\\.network)$" }, size = { 680, 590 } })
 hl.window_rule({ match = { tag = "floating-window", class = "^(panels\\.connections)$" }, size = { 900, 620 } })
+hl.window_rule({ match = { tag = "floating-window", class = "^(panels\\.launcher)$" }, size = { 640, 560 } })
 hl.window_rule({ match = { tag = "floating-window", class = "^(panels\\.bluetooth)$" }, size = { 760, 560 } })
 hl.window_rule({ match = { tag = "floating-window", class = "^(panels\\.notifications)$" }, size = { 460, 620 } })
 hl.window_rule({ match = { tag = "floating-window", class = "^(panels\\.power)$" }, size = { 640, 290 } })

@@ -2,7 +2,8 @@
 # netgui.py — the network panel as a GTK window (Tokyo Night): the connection, live traffic and
 # its details. Running it again closes it. Also a section of the Control Center.
 #
-#   Enter / "Manage connections"   nmtui in a floating terminal (Wi-Fi, VPN, wired settings)
+#   Enter / "Manage connections"   the Connections panel over this one (connectionsgui.py: Wi-Fi, saved
+#                                  connections and their settings, the hostname)
 #
 # The readings are netpanel.py's (nmcli, ip, /sys/class/net); this only draws them.
 import os, subprocess, sys
@@ -14,7 +15,7 @@ import netpanel
 CSS = ".red { color: #f7768e; }"
 ACCENT, TRACK = rgbf("#6b8fe0"), rgbf("#292e42")
 CYAN, MAGENTA = rgbf("#7dcfff"), rgbf("#bb9af7")   # the card: down, up
-TUI = os.path.expanduser("~/.config/hypr/scripts/tui.sh")
+CONNECTIONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "connectionsgui.py")
 
 
 def graph(values, height=34, colour=ACCENT):
@@ -117,7 +118,7 @@ class Network(View):
         spacer = label("")
         spacer.set_vexpand(True)
         page.append(spacer)
-        page.append(box(False, 0, button("Manage connections", self.manage, tooltip="nmtui: Wi-Fi, VPN, wired (Enter)")))
+        page.append(box(False, 0, button("Manage connections", self.manage, tooltip="Wi-Fi, saved connections, hostname (Enter)")))
         self.update()
         return page
 
@@ -168,11 +169,9 @@ class Network(View):
                 value.set_text(v)
 
     def manage(self):
-        subprocess.Popen([TUI, "nmtui"], start_new_session=True,
+        # a popup over this one: this one hides until it closes (gtkkit's hide_under), then is back
+        subprocess.Popen([CONNECTIONS], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        # the popup goes: it's pinned above its backdrop, so nmtui would open underneath both
-        # (in the Control Center close() does nothing)
-        self.close()
 
     def key(self, keyval, state):
         if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and not self.typing():

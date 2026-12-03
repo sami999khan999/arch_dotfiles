@@ -665,7 +665,8 @@ workspace 7 too).
   `/mnt`, `/media`, `/run/media`). **Top:** back, forward, up, the path as crumbs (click one to go there;
   click beside them or `Ctrl+L` to type a path), a filter (`/` or `Ctrl+F`: names containing what you type;
   the first match is selected, `↑` / `↓` move through the matches while you keep typing, `Enter` opens one),
-  the details button.
+  **+** (a new folder or file: the way in when the folder is too full to right-click its empty part), the
+  details button.
 - **The folder:** a table (name, size or a folder's item count, modified, type), folders first, sorted
   by a click on a column. The folder is watched: changes made anywhere show by themselves.
 - **Details** (`Ctrl+I`, the button at the top right, or Details in the right-click menu): a pane on the right
@@ -674,10 +675,10 @@ workspace 7 too).
   points to, modified / accessed / created, permissions, owner, MIME type, a picture's size in pixels.
   Several selected: how many and what they add up to. It stays open (or closed) next time.
 - **Keys:** `Enter` open (a file in its default app), `Backspace` / `Alt+←` back, `Alt+→` forward,
-  `Alt+↑` up, `F2` rename, `Ctrl+Shift+N` new folder, `Del` to the trash, `Shift+Del` delete permanently
+  `Alt+↑` up, `F2` rename, `Ctrl+Shift+N` new folder, `Ctrl+N` new file, `Del` to the trash, `Shift+Del` delete permanently
   (asks), `Ctrl+C` / `Ctrl+X` / `Ctrl+V` copy / cut / paste, `Ctrl+Shift+C` copy the path, `Ctrl+H` hidden
   files, `F4` a terminal here, `F5` reload, `Esc` clears the filter or the selection. Right-click a file or
-  the empty part for a menu. Drag across the files (from a row or the empty part) to select several.
+  the empty part for a menu (both offer New folder / New file). Drag across the files (from a row or the empty part) to select several.
 - **Archives:** opening one (double click, `Enter`) or *Extract here* (`Ctrl+E`, in the menu of a zip, tar.gz / xz / zst / bz2, 7z, rar…): an
   archive holding one thing comes out as that thing, one holding several as a folder named after it.
   *Compress to zip…* (`Ctrl+Shift+E`) zips what's selected, asking for the name. Both by `bsdtar`.

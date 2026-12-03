@@ -2,7 +2,7 @@
 # filesgui.py — Files, the file manager (Super + E, workspace 7): the panels' look, in every colour theme.
 #   filesgui.py [folder]      opens there (the running one goes there: xdg-open of a folder lands here)
 # Places and drives on the left; a path bar, the folder as a sortable table (folders first), a filter.
-# Open, rename, new folder / file, copy / cut / paste (also to and from other apps, as file URIs), to the
+# Open, rename, new folder / file (the + button, Ctrl+Shift+N / Ctrl+N), copy / cut / paste (also to and from other apps, as file URIs), to the
 # trash (permanently with Shift+Delete, or where a drive has no trash, after asking), a terminal here.
 # The folder is watched: what changes in it shows by itself. A details pane (Ctrl+I) on the right: what's
 # selected (or the folder) — size (a folder's added up), dates, permissions, owner, an image's size.
@@ -18,7 +18,7 @@ HOME = os.path.expanduser("~")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or f"{HOME}/.local/state", "files", "state.json")
 G_FOLDER, G_FILE, G_LINK = "\uf07b", "\uf15b", "\uf0c1"
 G_HOME, G_DRIVE, G_ROOT, G_UP = "\uf015", "\uf0a0", "\uf0a0", "\uf062"
-G_INFO, G_MANY = "\uf05a", "\uf0c5"
+G_INFO, G_MANY, G_NEW = "\uf05a", "\uf0c5", "\uf067"
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()   # English, like the rest (not the locale's)
 # a file's glyph and its colour, by extension (Nerd Font; the rest: G_FILE, dim)
 KINDS = [({"png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "ico", "avif", "heic"}, "\uf1c5", "magenta"),
@@ -155,7 +155,7 @@ class Files(View):
     interval = 0
     css = CSS
     hints = [("Enter", "open"), ("Bksp", "back"), ("F2", "rename"), ("Del", "trash"), ("Ctrl+C/X/V", "copy / cut / paste"),
-             ("Ctrl+E", "extract"), ("Ctrl+H", "hidden"), ("/", "filter"), ("Ctrl+I", "details"), ("F4", "terminal")]
+             ("Ctrl+Shift+N / N", "new folder / file"), ("Ctrl+E", "extract"), ("Ctrl+H", "hidden"), ("/", "filter"), ("Ctrl+I", "details"), ("F4", "terminal")]
 
     def __init__(self, start=None):
         super().__init__()
@@ -206,10 +206,13 @@ class Files(View):
         keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)   # before the entry's own
         keys.connect("key-pressed", lambda _c, keyval, _code, _state: self.filter_key(keyval))
         self.filter.add_controller(keys)
+        # New: a full folder has no empty part left to right-click
+        self.new_btn = button(G_NEW, lambda: self.pop_menu(self.new_items(), self.new_btn), "flat",
+                              tooltip="new folder (Ctrl+Shift+N) or file (Ctrl+N)")
         self.details_btn = Gtk.ToggleButton(label=G_INFO, tooltip_text="details (Ctrl+I)")
         self.details_btn.add_css_class("flat")
-        bar = box(False, 4, self.nav_back, self.nav_fwd, up, self.crumb_scroll, self.path_entry, self.filter,
-                  self.details_btn)
+        bar = box(False, 4, self.nav_back, self.nav_fwd, up, self.crumb_scroll, self.path_entry, self.new_btn,
+                  self.filter, self.details_btn)
 
         self.store = Gio.ListStore(item_type=Entry)
         self.filt = Gtk.CustomFilter.new(self.visible)
@@ -1080,12 +1083,6 @@ class Files(View):
         self.menu(self.selected(), self.table, pt.x, pt.y)
 
     def menu(self, sel, parent, x, y):
-        pop = Gtk.Popover(has_arrow=False)
-        pop.add_css_class("files-menu")
-        pop.set_parent(parent)
-        rect = Gdk.Rectangle()
-        rect.x, rect.y, rect.width, rect.height = int(x), int(y), 1, 1
-        pop.set_pointing_to(rect)
         items = []
         if sel:
             items += [("Open", self.open_selected, "Enter"), ("Details", lambda: self.toggle_details(True), "Ctrl+I"),
@@ -1097,12 +1094,26 @@ class Files(View):
             items.append(("Compress to zip…", self.compress, "Ctrl+Shift+E"))
             if len(sel) == 1:
                 items.append(("Rename…", self.rename, "F2"))
-            items += [("Move to trash", self.trash, "Del"), ("Delete permanently…", lambda: self.trash(True), "Shift+Del")]
+            items += [("Move to trash", self.trash, "Del"), ("Delete permanently…", lambda: self.trash(True), "Shift+Del"),
+                      None, *self.new_items()]   # here too: a full folder has no empty part to right-click
         else:
-            items += [("New folder…", self.new_folder, "Ctrl+Shift+N"), ("New file…", lambda: self.new_folder(file=True), ""),
-                      None, ("Paste", self.paste, "Ctrl+V"), ("Copy path", self.copy_path, "Ctrl+Shift+C"), None,
+            items += [*self.new_items(), None, ("Paste", self.paste, "Ctrl+V"), ("Copy path", self.copy_path, "Ctrl+Shift+C"), None,
                       ("Open terminal here", self.terminal, "F4"), ("Details", lambda: self.toggle_details(True), "Ctrl+I"),
                       ("Hide hidden files" if self.show_hidden else "Show hidden files", self.toggle_hidden, "Ctrl+H")]
+        rect = Gdk.Rectangle()
+        rect.x, rect.y, rect.width, rect.height = int(x), int(y), 1, 1
+        self.pop_menu(items, parent, rect)
+
+    def new_items(self):
+        return [("New folder…", self.new_folder, "Ctrl+Shift+N"), ("New file…", lambda: self.new_folder(file=True), "Ctrl+N")]
+
+    def pop_menu(self, items, parent, rect=None):
+        """items: (text, fn, key) or None for a line; under parent, at rect (else the whole of parent)."""
+        pop = Gtk.Popover(has_arrow=False)
+        pop.add_css_class("files-menu")
+        pop.set_parent(parent)
+        if rect:
+            pop.set_pointing_to(rect)
         col = box(True, 0)
         for it in items:
             if it is None:
@@ -1164,6 +1175,8 @@ class Files(View):
             self.toggle_hidden()
         elif ctrl and shift and k == Gdk.KEY_n:
             self.new_folder()
+        elif ctrl and k == Gdk.KEY_n:
+            self.new_folder(file=True)
         elif ctrl and shift and k == Gdk.KEY_c:
             self.copy_path()
         elif ctrl and k == Gdk.KEY_c:

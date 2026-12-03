@@ -78,7 +78,8 @@ class Picker(fg.Files):
         self.name = opts.get("current_name") or (os.path.basename(current_file) if current_file else "")
         self.accept_label = opts.get("accept_label") or ("Save" if mode != "open" else "Select" if self.directory
                                                          else "Open")
-        self.hints = [("Enter", "open folder / choose"), ("Bksp", "back"), ("Ctrl+H", "hidden"), ("/", "filter"),
+        self.hints = [("Enter", "open folder / choose"), ("Bksp", "back"), ("Ctrl+Shift+N", "new folder"),
+                      ("Ctrl+H", "hidden"), ("/", "filter"),
                       ("Ctrl+L", "type a path"), ("Ctrl+I", "details"), ("Esc", "cancel")]
 
     def build(self):
@@ -248,7 +249,13 @@ class Picker(fg.Files):
         pop.connect("closed", lambda p: GLib.idle_add(lambda: p.unparent() and False))
         pop.popup()
 
+    def new_items(self):   # a picker makes folders, not empty files
+        return [("New folder…", self.new_folder, "Ctrl+Shift+N")]
+
     def key(self, keyval, state):
+        if Gdk.keyval_to_lower(keyval) == Gdk.KEY_n and state & Gdk.ModifierType.CONTROL_MASK \
+                and not state & Gdk.ModifierType.SHIFT_MASK:
+            return True   # Ctrl+N: no new file here (see new_items)
         if keyval == Gdk.KEY_Escape and not (self.prompt.get_visible() or self.path_entry.get_visible()
                                              or self.filter.get_text()):
             self.cancel()

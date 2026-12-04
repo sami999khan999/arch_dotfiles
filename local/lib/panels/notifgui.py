@@ -12,7 +12,7 @@
 import datetime, importlib.machinery, importlib.util, os, re, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gtkkit import GLib, Gdk, Gtk, View, box, button, label, rule_heading, run, scrolled, switch
+from gtkkit import GLib, Gdk, Gtk, Pango, View, box, button, label, rule_heading, run, scrolled, switch
 
 _loader = importlib.machinery.SourceFileLoader("notifications", os.path.expanduser("~/.config/hypr/scripts/notifications.py"))
 notes = importlib.util.module_from_spec(importlib.util.spec_from_loader("notifications", _loader))
@@ -151,10 +151,13 @@ class Notifications(View):
         text = box(True, 2, top)
         if item["body"]:
             body = label(item["body"], "note-body", wrap=True)
+            # a path or URL has no spaces to wrap at: break inside it, or it makes the whole panel wider
+            body.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+            body.set_ellipsize(Pango.EllipsizeMode.END)   # set_lines only counts with it
             body.set_lines(4)
             text.append(body)
         if item["app"] and item["summary"]:
-            text.append(label(item["app"], "note-meta"))
+            text.append(label(item["app"], "note-meta", ellipsize=True))
         text.set_hexpand(True)
         close = button("×", lambda: self.dismiss(item), "flat", tooltip="Dismiss (Delete)")
         close.set_valign(Gtk.Align.START)

@@ -1974,7 +1974,8 @@ class Projects(View):
         self.say(f"cloning {p.name}…", seconds=600)
 
         def work():
-            ok, detail = pj.clone_one(p.entry)
+            ok, detail = pj.clone_one(p.entry, lambda text: GLib.idle_add(
+                lambda: self.say(f"cloning {p.name}… {text}", seconds=600) and False))
             msg = f"cloned {p.name}, {detail}" if ok else f"{p.name}: {detail}"
             GLib.idle_add(lambda: (self.say(msg, "ok" if ok else "bad"), self.reload(select=p.rel)) and False)
         threading.Thread(target=work, daemon=True).start()
@@ -2105,7 +2106,7 @@ class Projects(View):
         def work():
             if start == "clone":
                 say(f"cloning into {rel}…")
-                ok, detail = pj.clone_one({"path": rel, "url": url})
+                ok, detail = pj.clone_one({"path": rel, "url": url}, lambda text: say(f"cloning into {rel}… {text}"))
                 if ok:
                     pj.scan(quiet=True)
                 msg = f"cloned {rel}, {detail}" if ok else detail
@@ -2278,10 +2279,10 @@ class Projects(View):
 
     def progress(self, rel, state, detail, total):
         spin, st = self.prog_state[rel]
-        spin.set_spinning(state == "started")
+        spin.set_spinning(state in ("started", "progress"))
         for c in ("dim", "green", "red"):
             st.remove_css_class(c)
-        text, cls = {"started": ("cloning…", "dim"), "ok": (f"✓ {detail}", "green"),
+        text, cls = {"started": ("cloning…", "dim"), "progress": (detail, "dim"), "ok": (f"✓ {detail}", "green"),
                      "failed": (f"✗ {detail}", "red"), "skipped": ("skipped", "dim")}[state]
         st.set_text(text)
         st.set_tooltip_text(detail or None)

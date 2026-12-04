@@ -831,11 +831,36 @@ def track_all_branches(path):
     return made
 
 
-def clone_one(e):
-    """Clone a listed project into its folder. (ok, "N branches" or what went wrong)."""
+def git_clone(args, progress, timeout=1800):
+    """git clone, (ok, its messages). progress(text) hears how far the download is ("45% · 12.30 MiB ·
+    150.00 KiB/s"): GitHub can be slow enough from here that a silent clone looks stuck."""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    proc = subprocess.Popen(["git", "-C", ROOT, "clone", "--progress", *args], env=env, text=True, errors="replace",
+                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    late = threading.Event()
+    # terminate, not kill: git then removes the half-made folder, which would pass for a cloned project
+    timer = threading.Timer(timeout, lambda: (late.set(), proc.terminate()))
+    timer.daemon = True
+    timer.start()
+    lines = []
+    for line in proc.stderr:   # text mode: git's \r updates come as lines too
+        m = re.match(r"Receiving objects:\s+(\d+%) \(\d+/\d+\), ([\d.]+ \w+) \| ([\d.]+ \S+/s)", line)
+        if m:
+            progress(" · ".join(m.groups()))
+        elif line.startswith("Resolving deltas"):
+            progress("unpacking…")
+        else:
+            lines.append(line)
+    ok = proc.wait() == 0
+    timer.cancel()
+    return ok, "timed out" if late.is_set() and not ok else "".join(lines).strip()
+
+
+def clone_one(e, progress=lambda text: None):
+    """Clone a listed project into its folder. (ok, "N branches" or what went wrong). progress: see git_clone."""
     path = f"{ROOT}/{e['path']}"
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    ok, out = git(ROOT, "clone", "-q", "--origin", e.get("remote", "origin"), e["url"], path, timeout=1800)
+    ok, out = git_clone(["--origin", e.get("remote", "origin"), e["url"], path], progress)
     if not ok:
         return False, last_line(out, "clone failed")
     for name, url in e.get("remotes", {}).items():
@@ -854,8 +879,8 @@ def missing(paths=()):
 
 
 def clone_all(todo, report, stop=None):
-    """Clone each entry, CLONE_JOBS at a time. report(entry, state, detail) with state started / ok / failed /
-    skipped, from the worker threads. stop: a threading.Event; once set, the rest are skipped.
+    """Clone each entry, CLONE_JOBS at a time. report(entry, state, detail) with state started / progress /
+    ok / failed / skipped, from the worker threads. stop: a threading.Event; once set, the rest are skipped.
     Returns the number that failed."""
     fails = [0]
     lock = threading.Lock()
@@ -865,7 +890,7 @@ def clone_all(todo, report, stop=None):
             report(e, "skipped", "")
             return
         report(e, "started", "")
-        ok, detail = clone_one(e)
+        ok, detail = clone_one(e, lambda text: report(e, "progress", text))
         with lock:
             fails[0] += not ok
         report(e, "ok" if ok else "failed", detail)

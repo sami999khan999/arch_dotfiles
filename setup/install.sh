@@ -107,6 +107,17 @@ done
 head_ "cursors ->  ~/.icons"
 link_children "$REPO/icons" "$HOME/.icons"
 
+# the agents' shared skills: a private repo of their own (projects clone puts it in ~/code/skills),
+# each skill linked into every agent's user skills folder (Claude Code's other accounts link to ~/.claude)
+head_ "agent skills (~/code/skills)  ->  Claude Code, Codex, opencode"
+for skill in "$HOME"/code/skills/*/SKILL.md; do
+  [[ -e "$skill" ]] || continue
+  skill="$(dirname "$skill")"
+  for agent in "$HOME/.claude/skills" "$HOME/.codex/skills" "$HOME/.config/opencode/skills"; do
+    link "$skill" "$agent/$(basename "$skill")"
+  done
+done
+
 head_ "directories Noctalia regenerates"
 if (( DRY )); then
   say "would create ~/.local/share/color-schemes, ~/.config/qt6ct/colors"

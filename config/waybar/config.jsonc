@@ -129,6 +129,7 @@
   },
   "custom/wsbar": {
     "exec": "~/.config/hypr/scripts/wsbar.py",
+    "restart-interval": 5,
     "tooltip": false
   },
   "group/wsbuttons": {
@@ -421,6 +422,7 @@
   },
   "custom/wsgroups": {
     "exec": "~/.local/bin/wsgroups bar",
+    "restart-interval": 5,
     "return-type": "json",
     "escape": true,
     "on-click": "~/.local/bin/wsgroups",

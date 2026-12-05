@@ -2,7 +2,7 @@
 # hyprctl (about 5 ms and a process each; the bar asked about 9 times per focus change).
 # Used by the bar's scripts (wsbar.py, wintitle.py, wsgroups) and the panels (gtkkit.hypr_socket).
 # follow(): the event socket, for the bar's daemons.
-import json, os, socket, time
+import json, os, socket, time, zlib
 
 
 def request(raw):
@@ -21,10 +21,18 @@ def request(raw):
         return ""
 
 
+def _with_id(obj):
+    """Since Hyprland 0.57 only a numbered workspace has an "id". The others get one back, as before: below 0
+    for a special or named one (the same every time), 0 for none (a screen's specialWorkspace)."""
+    if "id" not in obj and {"address", "type", "name"} <= obj.keys():
+        obj["id"] = -1 - zlib.crc32(obj["address"].encode()) if obj["address"] else 0
+    return obj
+
+
 def query(what):
     """hyprctl <what> -j, parsed: "clients", "activewindow"… None if there's no answer."""
     try:
-        return json.loads(request(f"j/{what}") or "null")
+        return json.loads(request(f"j/{what}") or "null", object_hook=_with_id)
     except json.JSONDecodeError:
         return None
 

@@ -11,7 +11,7 @@ short overview, see the [README](README.md).
 Install CachyOS with Hyprland, then:
 
 ```bash
-git clone https://github.com/sami999khan999/arch_dotfiles.git ~/dotfiles
+git clone https://github.com/sami999khan999/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 setup/install.sh --dry-run --packages   # preview, changes nothing
 setup/install.sh --packages             # packages + /etc files + symlinks

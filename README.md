@@ -221,7 +221,7 @@ Riced after [Omarchy](https://github.com/basecamp/omarchy), with tools of its ow
 <p align="center">On a fresh CachyOS with Hyprland:</p>
 
 ```bash
-git clone https://github.com/sami999khan999/arch_dotfiles.git ~/dotfiles
+git clone https://github.com/sami999khan999/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 setup/install.sh --packages   # packages, toolchains, coding agents, config links
 ```

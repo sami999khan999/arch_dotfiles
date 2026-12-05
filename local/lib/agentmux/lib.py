@@ -1092,6 +1092,16 @@ def restart_agent(t, account):
     agents("set-option", "-t", f"={name}:", "@agent_state", "")   # its usage-limit error is the old account's
     if rec:   # reopened on this account after a restart
         remember_session(name, rec["project"], harness, rec["id"], account)
+    if harness == "claude":
+        answer_owner_prompt(name)
+
+
+def answer_owner_prompt(name):
+    """Claude asks before going on with a conversation another account started (an account switch,
+    or a thread reopened on another default): "Copy to <account> and continue" is picked for it, by
+    agentmux owner-copy, which watches the thread's first seconds only."""
+    subprocess.Popen([os.path.expanduser("~/.local/bin/agentmux"), "owner-copy", name], start_new_session=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 # ---- the agents a project uses ------------------------------------------------------------------
@@ -1220,6 +1230,8 @@ def new_thread(path, harness, prompt_file=None, resume=False, session=None, name
     new_session(name, path, "agent", harness, ["sh", "-c", script, "agentmux", prompt_file or ""], account=account)
     if session:   # its conversation, to reopen after a restart (the others report theirs: agentmux notify)
         remember_session(name, path, harness, session, account)
+    if harness == "claude" and (session or resume):
+        answer_owner_prompt(name)
     if prompt_file and cmd and how is None:   # no prompt flag: type it in once the agent is up
         text = open(prompt_file).read()
         os.remove(prompt_file)

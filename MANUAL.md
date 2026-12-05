@@ -1516,7 +1516,10 @@ counts from that reading instead (*since 08:10*, or *since Tue 18:40*). *this th
   `~/.codex`, the others are `~/.local/share/agentmux/accounts/<agent>/<name>/` on each PC (logins
   never go in the repo), linked to main's for everything but the login: settings and hooks, skills,
   plugins, history and the conversations (Claude's `projects/`, Codex's `sessions/`), which is why
-  another account can resume one. **Antigravity** keeps its login in the keyring (one entry, whatever
+  another account can resume one. Claude Code asks before it goes on with a conversation another account
+  started (*This session belongs to another account*); agentmux picks **Copy to … and continue** for it,
+  then **Continue** in the *Copy this session to …?* that follows (`agentmux owner-copy`, watching the
+  thread's first 60 s). **Antigravity** keeps its login in the keyring (one entry, whatever
   folder it runs from), so agentmux keeps each account's token in a keyring slot of its own
   (`agentmux-agy`) and swaps it into agy's entry: agy is on **one account at a time**. Switching an agy
   thread restarts every agy thread on that account (each on its own conversation; not while any of

@@ -67,6 +67,7 @@
                                the name it's shown by ("" : its own again)
   agentmux account default <name> [h]
                                the account new threads start on
+  agentmux owner-copy <thread>  pick "Copy to <account> and continue" if its Claude asks whose session it is
   agentmux usage <h> [account] an account's usage asked live (a thread's turn ended), the sidebars redrawn
   agentmux usage all           every account's, asked live (agentmux-usage.timer, as each account's day
                                begins, at its weekly reset's time of day: where the Accounts panel's
@@ -515,6 +516,44 @@ def usage_units():
     if changed:
         subprocess.run(["systemctl", "--user", "daemon-reload"], check=True)
     return changed
+
+
+def owner_copy(name):
+    """agentmux owner-copy <thread>: if the thread's Claude opens on "This session belongs to another
+    account", pick "Copy to <account> and continue", then "Continue" in the "Copy this session to …?"
+    that follows (its default is Go Back, which brings the first question back: lib.answer_owner_prompt).
+    Only while it starts: up to 60 s (a long conversation resumes slowly), then it leaves the thread
+    alone. Each dialog ignores keys for its first second ("↓ after a second"), so it waits that out, and
+    moves one key at a time, reading the screen after each, so a lost key never lands on Exit."""
+    dialogs = (("Copy this session to ", "Continue"), ("This session belongs to another", "Copy to "))
+    end, seen, acted = time.time() + 60, {}, False
+    while time.time() < end:
+        time.sleep(0.5)
+        rc, text = lib.agents("capture-pane", "-p", "-t", f"={name}:")
+        if rc != 0:
+            return
+        title, want = next(((t, w) for t, w in dialogs if t in text), (None, None))
+        if not title:
+            if acted:   # answered: the conversation is up
+                return
+            continue
+        if time.time() - seen.setdefault(title, time.time()) < 1.5:
+            continue
+        below = text[text.index(title):].splitlines()
+        options = [l.strip() for l in below if l.strip().lstrip("\u276f ")
+                   in ("Exit Claude Code", "Change login", "Continue", "Go Back")
+                   or l.strip().lstrip("\u276f ").startswith("Copy to ")]
+        target = next((i for i, l in enumerate(options) if l.lstrip("\u276f ").startswith(want)), None)
+        cur = next((i for i, l in enumerate(options) if l.startswith("\u276f")), None)
+        if target is None or cur is None:   # not drawn in full yet
+            continue
+        if cur != target:   # one step, then read the screen again
+            lib.agents("send-keys", "-t", f"={name}:", "Down" if target > cur else "Up")
+            continue
+        lib.agents("send-keys", "-t", f"={name}:", "Enter")
+        acted = True
+        seen.clear()
+        time.sleep(0.5)
 
 
 def usage(args):
@@ -1919,7 +1958,7 @@ def main(argv):
         "clear-notices": lambda: clear_notices(args[0]),
         "hooks": install_hooks, "apply-keys": apply_keys, "focus-next": focus_next, "settings": settings,
         "speak": lambda: speak(args[0]), "paste": lambda: paste(args[0]), "account": lambda: account(args),
-        "usage": lambda: usage(args),
+        "usage": lambda: usage(args), "owner-copy": lambda: owner_copy(args[0]),
         "run": lambda: run_command(args[0], args[1], " ".join(args[2:])),
         "stop-run": lambda: stop_command(args[0], args[1] if len(args) > 1 else None),
     }

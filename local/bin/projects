@@ -228,6 +228,53 @@ def gh_owners():
     return [user] + (r.stdout.split() if r.returncode == 0 else [])
 
 
+def same_repo(a, b):
+    """Two remote URLs for one repo (https or ssh, .git or not, any case)."""
+    def key(url):
+        return re.sub(r"\.git$", "", re.sub(r"^(https?://|ssh://)?(git@)?", "", url.strip().rstrip("/")).replace(":", "/")).lower()
+    return key(a) == key(b)
+
+
+def gh_current_url(url):
+    """The https URL a GitHub repo has now, following a rename ("" if gh can't see it)."""
+    m = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?/?$", url)
+    if not m:
+        return ""
+    try:
+        r = subprocess.run(["gh", "api", f"repos/{m.group(1)}", "-q", ".clone_url"],
+                           capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def gh_repos():
+    """The GitHub repos the user can clone that aren't in the list yet, newest push first: their own,
+    their organisations' and the ones they collaborate on (gh repo list <owner> misses the last, and
+    orgs whose membership is private). [{"name": owner/repo, "url", "private", "about"}]; [] if gh
+    isn't logged in."""
+    try:
+        r = subprocess.run(["gh", "api", "--paginate", "--slurp",
+                            "user/repos?affiliation=owner,collaborator,organization_member&per_page=100"],
+                           capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    if r.returncode != 0:
+        return []
+    repos = [x for page in json.loads(r.stdout or "[]") for x in page]
+    repos.sort(key=lambda x: x.get("pushed_at") or "", reverse=True)
+    listed = [e["url"] for e in load()["projects"]]
+    known = [u for u in listed if any(same_repo(u, x["clone_url"]) for x in repos)]
+    # a repo renamed on GitHub after it was listed: its old URL still works (GitHub redirects it), so
+    # the list keeps it; ask GitHub what it's called now
+    old = [u for u in listed if u not in known and "github.com" in u]
+    with ThreadPoolExecutor(8) as pool:
+        listed = known + [u for u in pool.map(gh_current_url, old) if u]
+    return [{"name": x["full_name"], "url": x["clone_url"], "private": x["private"], "about": x.get("description") or ""}
+            for x in repos if x["name"] != REPO_NAME   # the list's own repo
+            and not any(same_repo(u, x["clone_url"]) for u in listed)]
+
+
 def list_url():
     """https URL of <user>/code-projects if that repo exists ("" if not, or gh isn't logged in)."""
     user = gh_login()

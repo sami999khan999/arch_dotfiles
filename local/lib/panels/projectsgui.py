@@ -13,7 +13,8 @@
 #          PC — envgui.py's EnvEditor, as in the .env panel),
 #          Graph (the history of every branch as lanes, like VS Code's Git Graph; or one branch) and
 #          Branches (each local branch next to its remote: in sync / to push / to pull / diverged…).
-#   + New  a new project (empty, from a template, or cloned from a URL; optionally a GitHub repo), recorded
+#   + New  a new project (empty, from a template, or cloned: one of your GitHub repos not in the list yet,
+#          or any URL; optionally a new GitHub repo), recorded
 #          in the list. Clone missing: the listed projects that aren't on this PC, with progress.
 #   setup  on a PC without the list: restore it from its repo URL and clone everything, or start a new one.
 #
@@ -1991,6 +1992,7 @@ class Projects(View):
         self.start_box = box(False, 0)
         self.new_url = Gtk.Entry(placeholder_text="https://github.com/owner/repo.git", hexpand=True)
         self.new_url.connect("changed", lambda *_: self.new_preview())
+        self.repo_box = box(False, 0)
         self.owner_box = box(False, 0)
         self.gh_switch = switch(True, lambda on: self.new_preview())
         self.private_switch = switch(True, lambda on: self.new_preview())
@@ -2005,6 +2007,7 @@ class Projects(View):
             return r
         self.folder_row2 = row("", self.new_folder)
         self.url_row = row("URL", self.new_url)
+        self.repo_row = row("Repo", self.repo_box)
         self.gh_rows = box(True, 0, row("GitHub repo", self.gh_switch, label("create it and push", "dim")),
                            row("Owner", self.owner_box), row("Private", self.private_switch))
         buttons = box(False, 8, self.create_btn, button("Cancel", self.leave_page))
@@ -2013,7 +2016,7 @@ class Projects(View):
         return box(True, 0, label("New project", "heading"),
                    label("A folder in ~/code with git, recorded in your list (and pushed).", "dim"),
                    rule_heading("Project", spaced=True), row("Name", self.new_name), row("Folder", self.folder_box),
-                   self.folder_row2, row("Start from", self.start_box), self.url_row, self.gh_rows,
+                   self.folder_row2, row("Start from", self.start_box), self.url_row, self.repo_row, self.gh_rows,
                    self.preview, buttons)
 
     def show_new(self):
@@ -2030,13 +2033,18 @@ class Projects(View):
         self.folder_box.append(dropdown([("", "~/code")] + [(f, f) for f in folders] + [(NEW_FOLDER, NEW_FOLDER)], self.folder,
                                         lambda f: (setattr(self, "folder", f), self.new_preview())))
         tdir = f"{pj.ROOT}/templates"
-        templates = sorted(n for n in os.listdir(tdir) if not n.startswith(".")) if os.path.isdir(tdir) else []
+        # a folder without a file in it isn't one (Docker leaves empty, root-owned folders where a compose
+        # file mounted a file that wasn't there)
+        templates = sorted(n for n in os.listdir(tdir) if not n.startswith(".") and os.path.isdir(f"{tdir}/{n}")
+                           and any(fs for _, _, fs in os.walk(f"{tdir}/{n}"))) if os.path.isdir(tdir) else []
         self.start = "empty"
         clear(self.start_box)
         self.start_box.append(dropdown([("empty", "Empty (README + git)")]
                                        + [(f"t:{t}", f"Template: {t}") for t in templates]
-                                       + [("clone", "Clone a URL")], "empty",
-                                       lambda s: (setattr(self, "start", s), self.new_preview())))
+                                       + [("github", "Clone from GitHub"), ("clone", "Clone a URL")], "empty",
+                                       self.pick_start))
+        self.repos = None             # the GitHub repos not in the list, asked once "Clone from GitHub" is picked
+        self.repo = None
         self.owner = ""
         clear(self.owner_box)
         self.owner_box.append(label("loading…", "dim"))
@@ -2044,6 +2052,36 @@ class Projects(View):
         self.pages.set_visible_child_name("new")
         self.new_preview()
         GLib.idle_add(lambda: self.new_name.grab_focus() and False)
+
+    def pick_start(self, start):
+        self.start = start
+        if start == "github" and self.repos is None:
+            self.repos = []
+            clear(self.repo_box)
+            self.repo_box.append(label("loading your repos…", "dim"))
+            threading.Thread(target=lambda: GLib.idle_add(self.paint_repos, pj.gh_repos()), daemon=True).start()
+        self.new_preview()
+
+    def paint_repos(self, repos):
+        self.repos = repos
+        clear(self.repo_box)
+        if repos:
+            self.repo_box.append(dropdown([("", "pick a repo (type to search)")]
+                                          + [(r["url"], r["name"] + ("  · private" if r["private"] else ""))
+                                             for r in repos], "",
+                                          lambda url: (setattr(self, "repo", next((r for r in repos if r["url"] == url), None)),
+                                                       self.new_preview()), search=True))
+        else:
+            self.repo_box.append(label("every repo of yours is in the list already, or gh isn't logged in "
+                                       "(gh auth login)", "amber", wrap=True))
+        self.new_preview()
+        return False
+
+    def clone_url(self):
+        """The URL the form clones ("" when it doesn't clone, or nothing's picked yet)."""
+        if self.start == "github":
+            return self.repo["url"] if self.repo else ""
+        return self.new_url.get_text().strip() if self.start == "clone" else ""
 
     def paint_owners(self, owners):
         clear(self.owner_box)
@@ -2061,21 +2099,23 @@ class Projects(View):
         """(folder, name) the form would create; the name comes from the URL when cloning without one."""
         folder = self.new_folder.get_text().strip().strip("/") if self.folder == NEW_FOLDER else self.folder
         name = self.new_name.get_text()
-        if not name.strip() and self.start == "clone" and self.new_url.get_text().strip():
-            name = pj.repo_name(self.new_url.get_text().strip())
+        if not name.strip() and self.clone_url():
+            name = pj.repo_name(self.clone_url())
         return folder, pj.kebab(name)
 
     def new_preview(self):
         if self.start is None:
             return
-        cloning = self.start == "clone"
+        cloning = self.start in ("clone", "github")
         self.folder_row2.set_visible(self.folder == NEW_FOLDER)
-        self.url_row.set_visible(cloning)
+        self.url_row.set_visible(self.start == "clone")
+        self.repo_row.set_visible(self.start == "github")
         self.gh_rows.set_visible(not cloning)
         folder, name = self.new_rel()
         rel = f"{folder}/{name}" if folder else name
         problem = ("a name" if not name else "a folder" if self.folder == NEW_FOLDER and not folder else
-                   "a URL" if cloning and not self.new_url.get_text().strip() else "")
+                   "a repo" if self.start == "github" and not self.repo else
+                   "a URL" if cloning and not self.clone_url() else "")
         exists = not problem and os.path.exists(f"{pj.ROOT}/{rel}")
         if problem:
             self.preview.set_text(f"Needs {problem}.")
@@ -2083,7 +2123,7 @@ class Projects(View):
             self.preview.set_text(f"~/code/{rel} already exists.")
         else:
             gh = self.gh_switch.get_active() and self.owner
-            what = ("cloned with every branch" if cloning else
+            what = ((f"{self.repo['name']}, " if self.start == "github" else "") + "cloned with every branch" if cloning else
                     f"GitHub: {self.owner}/{name}, {'private' if self.private_switch.get_active() else 'public'}"
                     if gh else "no GitHub repo: local only until you add one")
             self.preview.set_text(f"→ ~/code/{rel}    {what}")
@@ -2094,7 +2134,7 @@ class Projects(View):
             return
         folder, name = self.new_rel()
         rel = f"{folder}/{name}" if folder else name
-        start, url = self.start, self.new_url.get_text().strip()
+        start, url = self.start, self.clone_url()
         owner = self.owner if self.gh_switch.get_active() else ""
         private = self.private_switch.get_active()
         self.busy = True
@@ -2104,7 +2144,7 @@ class Projects(View):
             GLib.idle_add(lambda: self.say(msg, seconds=300) and False)
 
         def work():
-            if start == "clone":
+            if start in ("clone", "github"):
                 say(f"cloning into {rel}…")
                 ok, detail = pj.clone_one({"path": rel, "url": url}, lambda text: say(f"cloning into {rel}… {text}"))
                 if ok:

@@ -429,7 +429,9 @@ are in the list, so every PC has them, and follow a project that moves. On the r
 
 **+ New** (`n`) makes a project: a name, a folder (an existing group, or *New folder…* to type a path such
 as `clients/acme`), and what it starts from: *Empty* (a README and git), a *template* (`templates/*`, copied
-without git, dependencies and build output, then a fresh git), or *Clone a URL* (every branch). Unless it's
+without git, dependencies and build output, then a fresh git), *Clone from GitHub* (a repo of yours or your
+orgs' that isn't in the list yet, newest push first; type in the dropdown to search; the name defaults to
+the repo's) or *Clone a URL* (any repo); a clone gets every branch. Unless it's
 a clone, it can also create the GitHub repo (owner: you or one of your orgs; private by default) and push.
 It's recorded in the list, which is pushed.
 

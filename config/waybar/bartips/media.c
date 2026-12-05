@@ -176,7 +176,7 @@ static void media_show_state(void) {
 
 /* the tooltip changed, or a second went by: the same track updates in place, another rebuilds the card */
 static void media_update(void) {
-    gchar *m = source ? gtk_widget_get_tooltip_markup(source) : NULL;
+    gchar *m = source ? tip_markup(source) : NULL;
     gboolean ok = media_read(m);
     g_free(m);
     if (!ok) { rebuild(); return; }

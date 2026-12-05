@@ -77,8 +77,80 @@ static void stop_tooltips(GtkWidget *w) {
 
 /* ---- what's under the pointer ------------------------------------------------------------------- */
 
+/* waybar (0.16) keeps a module's tooltip out of its tooltip-markup property: the module holds the text
+   and gives it to GTK's tooltip when its query-tooltip handler is asked (or hands it a label of its
+   own). So we ask the way GTK does, with a tooltip of our own that's never shown, and read what it
+   was given; our stop (no_gtk_tooltip) is held meanwhile, since gtkmm's handlers run after it. While
+   the pointer is on the module, a new text goes to the tooltip it last answered: ours, whose label
+   then changes (probe_own's notify::label). */
+static GtkTooltip *probe;
+static GtkWidget *probe_win, *probe_own;   /* its window, and the window's own label */
+static gboolean probing;                   /* asking: probe_own's changes are ours */
+
+static GtkWidget *find_label(GtkWidget *w);
+
+static GtkWidget *label_other_than(GtkWidget *w, GtkWidget *not) {
+    if (GTK_IS_LABEL(w)) return w == not ? NULL : w;
+    if (!GTK_IS_CONTAINER(w)) return NULL;
+    GList *kids = gtk_container_get_children(GTK_CONTAINER(w)), *l;
+    GtkWidget *hit = NULL;
+    for (l = kids; l && !hit; l = l->next) hit = label_other_than(l->data, not);
+    g_list_free(kids);
+    return hit;
+}
+
+/* w's tooltip, as its query-tooltip handler gives it (NULL: it gave none) */
+static gchar *asked_tip(GtkWidget *w) {
+    if (!probe) {   /* the tooltip's window is made with it: the toplevel that wasn't there before */
+        GList *before = gtk_window_list_toplevels();
+        probe = g_object_new(GTK_TYPE_TOOLTIP, NULL);
+        GList *after = gtk_window_list_toplevels(), *t;
+        for (t = after; t && !probe_win; t = t->next)
+            if (!g_list_find(before, t->data)) probe_win = t->data;
+        g_list_free(before);
+        g_list_free(after);
+        probe_own = probe_win ? find_label(probe_win) : NULL;
+    }
+    if (!probe_own) return NULL;
+    probing = TRUE;
+    gtk_label_set_text(GTK_LABEL(probe_own), "");
+    gboolean answered = FALSE;
+    g_signal_handlers_block_by_func(w, no_gtk_tooltip, NULL);
+    g_signal_emit_by_name(w, "query-tooltip", 0, 0, FALSE, probe, &answered);
+    g_signal_handlers_unblock_by_func(w, no_gtk_tooltip, NULL);
+    gchar *m = NULL;
+    if (answered) {
+        GtkWidget *custom = label_other_than(probe_win, probe_own);
+        m = g_strdup(gtk_label_get_label(GTK_LABEL(custom ? custom : probe_own)));
+        gtk_tooltip_set_custom(probe, NULL);   /* the label given back */
+    }
+    probing = FALSE;
+    return m;
+}
+
+/* w's tooltip markup (NULL or "" for none) */
+static gchar *tip_markup(GtkWidget *w) {
+    gchar *m = gtk_widget_get_tooltip_markup(w);
+    if (m && *m) {
+        if (gtk_widget_get_has_tooltip(w)) return m;
+        g_free(m);
+        return NULL;
+    }
+    g_free(m);
+    return asked_tip(w);
+}
+
+/* the object to watch for w's tooltip changing, and its signal */
+static GObject *tip_watched(GtkWidget *w, const char **signal) {
+    gchar *m = gtk_widget_get_tooltip_markup(w);
+    gboolean property = m && *m;
+    g_free(m);
+    *signal = property || !probe_own ? "notify::tooltip-markup" : "notify::label";
+    return property || !probe_own ? G_OBJECT(w) : G_OBJECT(probe_own);
+}
+
 static gboolean has_tip(GtkWidget *w) {
-    gchar *m = gtk_widget_get_has_tooltip(w) ? gtk_widget_get_tooltip_markup(w) : NULL;
+    gchar *m = tip_markup(w);
     gboolean yes = m && *m;
     g_free(m);
     return yes;
@@ -589,7 +661,7 @@ static gboolean row_scroll(GtkWidget *row, GdkEventScroll *e, gpointer d) {
    keys (a panel) or its value (a state: "44%", with a meter under the name). Sets *status for a state. */
 static GtkWidget *hub_row(GtkWidget *eb, gboolean *status) {
     GtkWidget *tipw = find_tip(eb, TRUE);
-    gchar *m = tipw ? gtk_widget_get_tooltip_markup(tipw) : NULL;
+    gchar *m = tipw ? tip_markup(tipw) : NULL;
     gchar *icon = module_icon(eb);
     gchar *title = NULL, *keys = NULL, *sub = NULL, *sub_what = NULL;
     gchar **lines = g_strsplit(m ? m : "", "\n", -1);
@@ -704,6 +776,7 @@ static void build_hub(void) {
 }
 
 static void hub_changed(GObject *o, GParamSpec *p, gpointer d) {
+    if (probing) return;
     if (popup && gtk_widget_get_visible(popup) && kind == HUB && !slider_held) rebuild();   /* the volume while scrolling */
 }
 
@@ -819,7 +892,7 @@ static void rebuild(void) {
     } else if (kind == HUB) {
         build_hub();
     } else {
-        gchar *m = source ? gtk_widget_get_tooltip_markup(source) : NULL;
+        gchar *m = source ? tip_markup(source) : NULL;
         if (!m || !*m) { g_free(m); hide_card(); return; }
         gchar *icon = module_icon(anchor);
         if (!(kind == MEDIA && build_media(m)) && !build_rich(m)) build_tooltip(m, icon);
@@ -865,18 +938,34 @@ static gboolean hide_due(gpointer d) {
     return G_SOURCE_REMOVE;
 }
 
+static gchar *source_seen;   /* the source's tooltip when source_changed last acted */
+
 static void source_changed(GObject *o, GParamSpec *p, gpointer d) {
-    if (!popup || !gtk_widget_get_visible(popup)) return;
+    if (probing || !popup || !gtk_widget_get_visible(popup)) return;
     if (slider_held) return;   /* rebuilt once it's let go */
+    /* Reading a waybar tooltip asks for it again, which sets our probe's label once more: only a new
+       text counts, or each rebuild would set off the next */
+    gchar *now = o == G_OBJECT(probe_own) ? g_strdup(gtk_label_get_label(GTK_LABEL(probe_own)))
+                                          : gtk_widget_get_tooltip_markup(GTK_WIDGET(o));
+    if (!now || !*now || !g_strcmp0(now, source_seen)) { g_free(now); return; }
+    g_free(source_seen);
+    source_seen = now;
     if (kind == TIP) rebuild();   /* live: the volume while scrolling */
     else if (kind == MEDIA) media_update();   /* the same track updates in place, under the pointer */
 }
 
 static void set_source(GtkWidget *w) {
-    if (source && source_notify) g_signal_handler_disconnect(source, source_notify);
+    static GObject *watched;   /* source, or its waybar label */
+    if (watched && source_notify) g_signal_handler_disconnect(watched, source_notify);
     source_notify = 0;
+    g_clear_weak_pointer(&watched);
+    g_clear_pointer(&source_seen, g_free);
     g_set_weak_pointer(&source, w);
-    if (w) source_notify = g_signal_connect(w, "notify::tooltip-markup", G_CALLBACK(source_changed), NULL);
+    if (!w) return;
+    const char *signal;
+    GObject *o = tip_watched(w, &signal);
+    source_notify = g_signal_connect(o, signal, G_CALLBACK(source_changed), NULL);
+    g_set_weak_pointer(&watched, o);
 }
 
 /* ---- the hooks: every widget's events, in every waybar module ---------------------------------- */

@@ -1574,6 +1574,10 @@ class Projects(View):
         subprocess.Popen(["uwsm", "app", "--", *argv], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+    def open_popup(self, *argv):
+        """One of the popups beside this file: it has a systemd unit of its own already (local/bin/panel)."""
+        subprocess.Popen(argv, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
     def terminal(self, argv, title):
         """A program in a floating terminal (TUI.float: windowrules float and centre it)."""
         self.launch("kitty", "--class", "TUI.float", "--title", title, "-e", *argv)
@@ -1695,7 +1699,7 @@ class Projects(View):
         p = self.current()
         if not p or p.kind == "missing":
             return
-        proc = subprocess.Popen(["uwsm", "app", "--", "python3", os.path.join(os.path.dirname(os.path.abspath(__file__)),
+        proc = subprocess.Popen([os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                  "runsetupgui.py"), p.rel], start_new_session=True, stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL, text=True)
 
@@ -1774,13 +1778,13 @@ class Projects(View):
         From a file in the Changes tab: that file's diff shown first."""
         p = self.current()
         if p and p.kind == "repo":
-            self.launch("python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "commitgui.py"), p.rel,
+            self.open_popup(os.path.join(os.path.dirname(os.path.abspath(__file__)), "commitgui.py"), p.rel,
                         *([path] if path else []))
 
     def ask(self):
         """Ask: a read-only chat about the projects, its own popup (askgui.py), about the selected one first."""
         p = self.current()
-        self.launch("python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "askgui.py"),
+        self.open_popup(os.path.join(os.path.dirname(os.path.abspath(__file__)), "askgui.py"),
                     *([p.rel] if p else []))
 
     def ask_delete(self):

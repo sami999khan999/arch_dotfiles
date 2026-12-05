@@ -15,6 +15,8 @@ hl.on("hyprland.start", function ()
     -- elephant through its guard, which restarts it when the clipboard history freezes (local/bin/elephant-guard)
     hl.exec_cmd(launch .. "~/.local/bin/elephant-guard")
     hl.exec_cmd(launch .. "walker --gapplication-service")
+    -- the next popup, started already, so one opens at once (local/bin/panel)
+    hl.exec_cmd("~/.local/bin/panel --spare")
     -- the password prompt (polkitgui.py); hyprpolkitagent if it fails
     hl.exec_cmd("systemctl --user start polkit-agent.service")
     hl.exec_cmd("~/.config/hypr/scripts/wallpaper.sh restore")

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # settingsgui.py — System Settings (GTK 4, Tokyo Night). Super + I opens it; running it again closes it.
 # One window for every setting: a sidebar of sections (type to fuzzy-search sections and the settings
 # in them), a page per section. Every control applies at once and says where it saved the value;
@@ -183,7 +183,7 @@ class Settings(View):
     def pick_theme(self):
         """The theme picker (themegui.py), in place of this window."""
         import subprocess
-        subprocess.Popen(["python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "themegui.py")],
+        subprocess.Popen([os.path.join(os.path.dirname(os.path.abspath(__file__)), "themegui.py")],
                          start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.close()
 

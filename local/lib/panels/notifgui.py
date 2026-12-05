@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # notifgui.py — the notification panel (GTK, Tokyo Night): the bell beside the clock, or Super + Ctrl + N.
 # Running it again closes it. Opens in the middle, like every panel (modules/windowrules.lua).
 #
@@ -92,7 +92,7 @@ class Notifications(View):
             getattr(page, f"set_margin_{edge}")(10)
         page.set_margin_top(8)
         more = box(False, 4, label("Choose what notifies:", "dim"),
-                   button("Apps", lambda: self.settings(["python3", os.path.expanduser("~/.local/lib/panels/settingsgui.py")]), "flat",
+                   button("Apps", lambda: self.settings([os.path.expanduser("~/.local/lib/panels/settingsgui.py")]), "flat",
                           tooltip="Settings → Power & bar → Notifications: hide an app's notifications, corner, how long they stay"),
                    button("Agents", lambda: self.settings([AGENTMUX, "settings"]), "flat",
                           tooltip="agentmux's settings: needs you · finished · error · quit, each on or off"))

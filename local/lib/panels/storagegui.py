@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # storagegui.py — Storage (Super + Ctrl + F): what fills the disks and what can go. Running it again closes it.
 #
 #   top      the SSD (/) and the HDD (/mnt/data) side by side: used / free; then the total that can be freed
@@ -12,7 +12,7 @@
 #            The pacman cache needs root: paccache runs in the terminal popup (termgui.py), asking for the password.
 #
 # Never touches /mnt/data (codesync's .code-trash is codesync's) or Docker volumes (they hold databases).
-import json, os, re, shutil, subprocess, sys, threading, time
+import functools, json, os, re, shutil, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -92,6 +92,7 @@ def drive_of(mount):
     return ""
 
 
+@functools.cache   # asked for every row, each time the list is drawn
 def device_of(path):
     """The partition a path is on (/dev/sdb1), whichever btrfs subvolume holds it; a folder you can't look
     into (Docker's, root's) by its nearest parent you can."""

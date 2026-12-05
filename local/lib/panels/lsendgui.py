@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # lsendgui.py — LocalSend (Super + Ctrl + D): send files and text to the phone, and take what it sends.
 #   lsendgui.py [file…]   opens with these files picked (`lsend send`, Files' "Send to phone")
 # The window of lsend (local/lib/lsend/lsend.py), the service that does the networking: it connects to

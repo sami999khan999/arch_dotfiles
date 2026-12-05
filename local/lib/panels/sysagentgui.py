@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # sysagentgui.py — the System agent (Super + Ctrl + S, the sparkles in the bar): ask a free AI model (through
 # opencode) about this PC — config, logs, services, processes, Hyprland, packages, your files — in a popup
 # like every other panel. Strictly read-only: sysagentlib.py says how (its tools only read, in a sandbox

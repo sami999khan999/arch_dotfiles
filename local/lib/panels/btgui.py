@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # btgui.py — the Bluetooth panel as a GTK window (Tokyo Night): your devices and the ones nearby.
 # Running it again closes it.
 #

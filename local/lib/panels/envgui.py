@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # envgui.py — .env files (Super + Ctrl + K): every project's .env, its keys, what its .env.example has that
 # it lacks, and its encrypted copy for the other PC. Running it again closes it. The Projects panel's .env tab
 # is the same thing for the project it shows (EnvEditor).

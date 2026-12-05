@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # pairgui.py — the layout of a VS Code + kitty pair on the Code workspace (Tokyo Night GTK popup).
 # Super + Alt + P on a VS Code window or its kitty opens it (codepair.lua, openPairPanel passes the
 # VS Code window's address); running it again closes it. Changes apply at once, through

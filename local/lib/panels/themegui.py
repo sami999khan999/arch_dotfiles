@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # themegui.py — the colour theme picker (GTK 4): Super + Shift + T, or Settings → Theme & fonts. Running
 # it again closes it.
 #

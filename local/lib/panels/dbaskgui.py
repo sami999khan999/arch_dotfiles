@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # dbaskgui.py — Ask, the database client's AI: a popup like every other panel. The Databases window
 # (dbgui.py) opens it (a, or Ask) for the connection and what's selected, in DBASK_CONTEXT (the
 # environment, not the command line: other users can read a process's arguments, not its environment):

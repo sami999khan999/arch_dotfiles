@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # wsgui.py — the workspace groups manager as a GTK window (Tokyo Night). `wsgroups` opens it
 # (Super + Ctrl + G, or the waybar groups icon); running it again closes it.
 #

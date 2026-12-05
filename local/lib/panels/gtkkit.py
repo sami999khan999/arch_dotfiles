@@ -569,6 +569,7 @@ def window_blur():
 
 sys.path.insert(0, os.path.expanduser("~/.local/lib/hypr"))
 from hyprsock import request as hypr_socket   # one request ("j/clients", "dispatch …"), its reply as text
+from hyprsock import query as hypr_query       # one question ("clients"), its answer parsed
 
 
 def hypr_events(win, wanted, on_event):
@@ -611,7 +612,7 @@ def hypr_events(win, wanted, on_event):
 
 class Backdrop(Gtk.Widget):
     """Behind a popup: the screen as it was when the popup opened, blurred and darkened. A still picture
-    (grim, at quarter size), blurred once by GTK: Hyprland blurring the live screen under a see-through
+    (grim), blurred once by GTK: Hyprland blurring the live screen under a see-through
     backdrop redid a full-screen blur on every frame anything behind drew (a web page), and the GT 1030
     dropped frames. Without a picture (grim failed) it's that see-through window, Hyprland blurring it.
     The bar is in it too: it's on the bottom layer (config/waybar/config.jsonc), under windows."""
@@ -718,8 +719,8 @@ class ViewHost:
         """Show the window: a popup over its backdrop (the screen blurred and darkened, a click on it
         closes the popup), pinned above it; without a backdrop, just the window."""
         if self.backdrop:   # the popup goes up once the backdrop is there, so it's the one on top
-            self.take_picture()
             self.win.add_css_class("over-backdrop")
+            self.take_picture()
             self.win.connect("close-request", lambda *_: self.backdrop.destroy() or False)
             self.backdrop.connect("map", lambda *_: GLib.idle_add(lambda: self.win.present() or False))
             self.win.connect("map", lambda *_: GLib.timeout_add(30, self.pin_over_backdrop))
@@ -731,7 +732,7 @@ class ViewHost:
         """A window over the whole screen, under the popup: the screen's picture blurred and darkened
         (Backdrop). Titled "panels-backdrop": modules/windowrules.lua sizes it. A click on it closes the
         popup. The picture is taken now, in the background, while the popup's window is built; present()
-        collects it (grim takes ~80 ms, mostly waiting for a frame)."""
+        collects it."""
         on, darken = backdrop_setting()
         if not on:
             return None
@@ -745,8 +746,9 @@ class ViewHost:
             darken = 0
         elif mon:   # full size from its first frame: Hyprland stretches a smaller first frame to the rule's
             win.set_default_size(*mon[:2])   # size (a zoomed-in corner)
-            try:   # no cursor (grim's default); quarter size: it's blurred anyway, and GTK scales it up
-                self.grim = subprocess.Popen(["grim", "-o", mon[2], "-s", "0.25", "-t", "png", "-l", "0", "-"],
+            try:   # no cursor (grim's default); full size and uncompressed: grim's own scaling to a quarter
+                # took 100-300 ms, the whole picture 20-40
+                self.grim = subprocess.Popen(["grim", "-o", mon[2], "-t", "ppm", "-"],
                                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
             except OSError:
                 pass
@@ -761,12 +763,11 @@ class ViewHost:
 
     def backdrop_shown(self, monitor):
         """Is another popup's backdrop up on this monitor's workspace (any process: the file picker is one)?"""
-        import json
         try:
-            ws = next(m["activeWorkspace"]["id"] for m in json.loads(hypr_socket("j/monitors") or "[]")
+            ws = next(m["activeWorkspace"]["id"] for m in (hypr_query("monitors") or [])
                       if m["name"] == monitor)
             return any(c["title"] == "panels-backdrop" and c["workspace"]["id"] == ws
-                       for c in json.loads(hypr_socket("j/clients") or "[]"))
+                       for c in (hypr_query("clients") or []))
         except (ValueError, StopIteration, KeyError):
             return False
 
@@ -776,9 +777,8 @@ class ViewHost:
         applies to the focused window only, GTK's toplevel one not at all). The backdrops opened after this
         popup are the ones over it (a newer popup's own is clear: make_backdrop); it's back, pinned again
         (pin_over_backdrop on map), when they're all gone. Hyprland reuses a closed window's address."""
-        import json
         try:
-            older = {c["address"][2:] for c in json.loads(hypr_socket("j/clients") or "[]")
+            older = {c["address"][2:] for c in (hypr_query("clients") or [])
                      if c["title"] == "panels-backdrop"}
         except (ValueError, KeyError):
             older = set()
@@ -800,9 +800,8 @@ class ViewHost:
 
     def focused_monitor(self):
         """The focused monitor's size in layout px and its name (width, height, name), or None."""
-        import json
         try:
-            m = next(m for m in json.loads(hypr_socket("j/monitors") or "[]") if m["focused"])
+            m = next(m for m in (hypr_query("monitors") or []) if m["focused"])
             return round(m["width"] / m["scale"]), round(m["height"] / m["scale"]), m["name"]
         except (ValueError, StopIteration, KeyError, ZeroDivisionError):
             return None
@@ -814,18 +813,21 @@ class ViewHost:
         if grim is None:
             return
         try:
-            png = grim.communicate(timeout=1)[0]
-            texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(png)) if grim.returncode == 0 and png else None
-        except (subprocess.TimeoutExpired, GLib.Error):
+            ppm = grim.communicate(timeout=1)[0]
+            texture = None
+            if grim.returncode == 0 and ppm:   # "P6\nwidth height\n255\n", then the pixels
+                _p6, dims, _max, pixels = ppm.split(b"\n", 3)
+                w, h = map(int, dims.split())
+                texture = Gdk.MemoryTexture.new(w, h, Gdk.MemoryFormat.R8G8B8, GLib.Bytes.new(pixels), w * 3)
+        except (subprocess.TimeoutExpired, ValueError):
             grim.kill()
             texture = None
         if texture and self.backdrop.get_child().set_picture(texture):
             self.backdrop.add_css_class("frozen")
 
     def popup_client(self):
-        import json
         try:
-            return next(c for c in json.loads(hypr_socket("j/clients") or "[]")
+            return next(c for c in (hypr_query("clients") or [])
                         if c["pid"] == os.getpid() and c["title"] == self.win.get_title() and c["floating"])
         except (ValueError, StopIteration):
             return None
@@ -892,20 +894,19 @@ class ViewHost:
                                b"activewindowv2>>"), changed)
 
     def check_shown(self):
-        import json
         self.check_queued = False
         if not self.win:   # closed since it was queued (AppWindow)
             return False
         try:
-            mons = json.loads(hypr_socket("j/monitors") or "[]")
+            mons = hypr_query("monitors") or []
             if self.me is None:   # the client list only when this window moved: a workspace switch
-                self.me = next((c for c in json.loads(hypr_socket("j/clients") or "[]")   # needs monitors only
+                self.me = next((c for c in (hypr_query("clients") or [])   # needs monitors only
                                 if c["pid"] == os.getpid() and c["title"] == self.win.get_title()), None)
             me = self.me
             on = {m["activeWorkspace"]["id"] for m in mons} | {m["specialWorkspace"]["id"] for m in mons}
             shown = me is None or me["pinned"] or me["workspace"]["id"] in on   # unknown: as before
             ws = shown and me and not me["floating"] and next(
-                (w for w in json.loads(hypr_socket("j/workspaces") or "[]") if w["id"] == me["workspace"]["id"]), None)
+                (w for w in (hypr_query("workspaces") or []) if w["id"] == me["workspace"]["id"]), None)
             self.monocle = bool(ws) and ws.get("tiledLayout") == "monocle"
             if self.monocle and ws["lastwindow"] != me["address"]:
                 shown = False   # behind the workspace's front window

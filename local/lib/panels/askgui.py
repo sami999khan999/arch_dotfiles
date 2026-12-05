@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # askgui.py — Ask, a chat about your projects: a popup like every other panel. The Projects panel opens it
 # (?, or Ask):  askgui.py [the selected project, under ~/code]
 # Read-only (asklib.py says how): a free model in a sandbox answers from data this panel reads for it;
@@ -288,7 +288,7 @@ class Ask(View):
         btn.set_sensitive(False)
         chat = self.chat
         if a["do"] == "commit":   # its own popup: the message and the files are yours to check
-            subprocess.Popen(["uwsm", "app", "--", "python3", os.path.join(HERE, "commitgui.py"), a["project"]],
+            subprocess.Popen([os.path.join(HERE, "commitgui.py"), a["project"]],
                              start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             self.done(chat, a, m, True, "the Commit popup is open")
             return

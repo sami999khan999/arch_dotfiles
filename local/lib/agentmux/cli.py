@@ -1117,7 +1117,7 @@ def popup(kind, *args):
     """A picker (project / harness / account) as a GTK popup over agentmux, the look of every panel
     (blurred backdrop, border); it runs `agentmux project …` / `new-thread …` / `account …` itself
     when you choose."""
-    subprocess.Popen(["python3", os.path.expanduser("~/.local/lib/panels/agentpickgui.py"), kind, *args],
+    subprocess.Popen([os.path.expanduser("~/.local/lib/panels/agentpickgui.py"), kind, *args],
                      start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -1155,7 +1155,7 @@ def quit_agentmux(args):
     if "--now" in args:
         return quit_now()
     if "--yes" not in args:   # the popup (agentpickgui.py quit) runs `agentmux quit --yes` on Quit
-        subprocess.Popen(["python3", os.path.expanduser("~/.local/lib/panels/agentpickgui.py"), "quit",
+        subprocess.Popen([os.path.expanduser("~/.local/lib/panels/agentpickgui.py"), "quit",
                           *still_running()], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return
     subprocess.Popen([SELF, "quit", "--now"], start_new_session=True,
@@ -1816,7 +1816,7 @@ def focus_next():
 
 def settings():
     """The settings window (local/lib/panels/agentmuxgui.py, like System Settings); again closes it."""
-    subprocess.Popen(["python3", os.path.expanduser("~/.local/lib/panels/agentmuxgui.py")], start_new_session=True,
+    subprocess.Popen([os.path.expanduser("~/.local/lib/panels/agentmuxgui.py")], start_new_session=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 

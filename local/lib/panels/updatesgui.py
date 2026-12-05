@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # updatesgui.py — Updates (Super + Ctrl + U): what pacman and paru would update, what to watch out for, and
 # the snapshots to go back to. Running it again closes it.
 #

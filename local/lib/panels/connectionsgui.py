@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # connectionsgui.py — the network connections manager as a GTK window (Tokyo Night), in place of nmtui:
 # the Wi-Fi networks in range, the other saved connections (wired, VPN, Wi-Fi out of range) and this PC's
 # name. The Network panel's "Manage connections" (Enter there) opens it; running it again closes it.

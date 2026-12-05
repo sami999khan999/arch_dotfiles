@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # clipgui.py — Clipboard (Super + V): the clipboard history, kept by elephant's clipboard provider (the same
 # one walker -m clipboard shows, Super + Ctrl + V), with pinning, a preview and more.
 #

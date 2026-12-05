@@ -10,7 +10,7 @@ ROOT = "/sys/fs/cgroup"
 # panels and helpers shown by what they are rather than by their script
 TITLES = {"ccgui.py": "Control Center", "projectsgui.py": "Projects", "dockergui.py": "Docker panel",
           "filesgui.py": "Files", "dbgui.py": "Databases", "pickergui.py": "File dialogs",
-          "sysgui.py": "System panel", "elephant": "Launcher (elephant)", "waybar": "Bar (waybar)",
+          "sysgui.py": "System panel", "panelspare.py": "Popups", "elephant": "Launcher (elephant)", "waybar": "Bar (waybar)",
           "wayland-wm": "Hyprland", "codesync": "Code backup (codesync)", "google-chrome-stable": "Chrome",
           "code": "VS Code"}
 INTERPRETERS = {"python3", "python", "node", "bun", "deno", "sh", "bash", "zsh", "fish", "env", "uv"}

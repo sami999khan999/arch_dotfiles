@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # audiogui.py — the audio panel as a GTK window (Tokyo Night): outputs, inputs and what's playing.
 # Running it again closes it. Also a section of the Control Center.
 #

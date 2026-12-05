@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # runsetupgui.py — Run setup, a popup like every other panel: what the Projects panel's Start (r, projects up)
 # starts for a project. The Projects panel opens it (Run setup…):  runsetupgui.py <project, under ~/code>
 #

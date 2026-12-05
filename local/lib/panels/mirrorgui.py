@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # mirrorgui.py — Mirror (Super + Ctrl + C, the bar's phone-screen icon while on): screen sharing with the
 # phone, both ways, each side controlling the other, nothing kept on either.
 # The window of `mirror` (local/lib/mirror/mirror.py), which runs each way as a transient user unit, so a

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # syncgui.py — the Code Sync panel as a GTK window (Tokyo Night): everything about the ~/code -> HDD
 # backup. Opened by the sync icon in waybar; running it again closes it. Reads codesync's state;
 # edits its settings.json and, through codesync, this PC's two folders (machine.json).

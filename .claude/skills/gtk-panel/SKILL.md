@@ -22,7 +22,9 @@ neighbour before writing one (`wsgui.py` list + detail, `pairgui.py` settings, `
    `hyprctl reload`, and check that `hyprctl configerrors` prints nothing.
 3. **The app id is `panels.<name>`.** That makes it float, centred, with the popin animation, and toggled:
    running it again closes it. Binds and waybar `on-click` run the file directly (`panels .. "<name>gui.py"`),
-   so `chmod +x` it.
+   so `chmod +x` it, and its first line is `#!/usr/bin/env panel` (a warm start, `local/bin/panel`; a workspace
+   app's stays `python3`). Other code opens it the same way: `Popen([path, …])`, not `["python3", path]`.
+   What runs before the window shows delays it: no subprocess in `__init__` / `build()` that a thread could do.
 4. **The module layout.** A header comment says what it is, how it's opened, and its keys. Then
    `class X(View)` with `icon` (the same Nerd Font glyph as its bar icon, written as a `\U000fXXXX` escape),
    `title` and `subtitle`. Then `make()` returning the view (the Control Center uses it), and

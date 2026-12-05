@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # agentmuxgui.py — agentmux's settings (GTK 4, laid out like System Settings, Super + I). Ctrl+Alt+S in
 # agentmux (`agentmux settings`) opens it; running it again closes it. Every shortcut (remappable: click
 # it, press the new keys) and every option, saved in config/agentmux/settings.json (lib.SETTINGS) and

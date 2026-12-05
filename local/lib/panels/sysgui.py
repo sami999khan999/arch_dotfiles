@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # sysgui.py — the system monitor as a GTK window (Tokyo Night). Super + Ctrl + T, or the CPU /
 # memory modules in waybar; running it again closes it. Also a tile of the Control Center
 # (compact: the Overview only).

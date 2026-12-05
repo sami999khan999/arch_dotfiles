@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # portsgui.py — Ports (Super + Ctrl + O): everything listening on this PC, by what it is. Running it again
 # closes it.
 #

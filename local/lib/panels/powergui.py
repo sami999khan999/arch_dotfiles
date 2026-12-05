@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # powergui.py — the power menu (Super + Esc, the power key, the bar's power button; scripts/power-menu.sh
 # opens it): Lock, Suspend, Log out, Restart, Shutdown as tiles in a popup like every other panel.
 # A tile's letter (L S O R P), ←→ and Enter, or a click; Log out, Restart and Shutdown ask once
@@ -204,7 +204,7 @@ class Power(View):
     def commit(self, rel):
         """The project's Commit popup, in place of this one (the power menu again when it's done)."""
         self.close()
-        subprocess.Popen([sys.executable, os.path.join(HERE, "commitgui.py"), rel], start_new_session=True,
+        subprocess.Popen([os.path.join(HERE, "commitgui.py"), rel], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def press(self, key):

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # commitgui.py — Commit, a popup like every other panel (the screen blurred behind it; Esc or a click
 # outside closes it). The Projects panel opens it (c, or Commit…; a click on a file in its Changes tab opens it
 # on that file):  commitgui.py <project, under ~/code> [file]

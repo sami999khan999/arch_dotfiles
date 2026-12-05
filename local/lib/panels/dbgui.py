@@ -2075,7 +2075,7 @@ class Databases(View):
         cid, node = self.sel
         ctx = {"id": cid, "selected": self.selected_name(), "query": self.query_text(),
                "columns": ", ".join(c.get_title() for c in self.data_columns()) if node and node.leaf else ""}
-        subprocess.Popen(["uwsm", "app", "--", "python3", os.path.join(HERE, "dbaskgui.py")],
+        subprocess.Popen([os.path.join(HERE, "dbaskgui.py")],
                          env={**os.environ, "DBASK_CONTEXT": json.dumps(ctx)}, start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

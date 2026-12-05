@@ -445,9 +445,8 @@ def bar():
 
 
 def ui():
-    sys.path.insert(0, os.path.expanduser("~/.local/lib/panels"))
-    import wsgui  # the GTK window
-    wsgui.main(sys.modules[__name__])
+    panel = os.path.expanduser("~/.local/lib/panels/wsgui.py")   # the GTK window, through local/bin/panel
+    os.execv(panel, [panel])
 
 
 # ---- entry -------------------------------------------------------------------------------------

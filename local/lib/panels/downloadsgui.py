@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # downloadsgui.py — Downloads (Super + Ctrl + J, or the bar's download icon): what the download manager is
 # fetching and has fetched, with each one's speed, size, time left and connections; pause, resume, cancel,
 # retry; open what's done. A link pasted (Ctrl+V) or typed at the top is downloaded.

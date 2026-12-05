@@ -1,0 +1,50 @@
+#!/usr/bin/python3 -IS
+# panel — opens a popup at once: the #! line of the popups in local/lib/panels, so a bind, a bar icon or a
+# script just runs the file. Starting Python and GTK took most of a popup's opening (250 ms, over a second on a
+# busy PC), so one process that has already done it waits (panelspare.py): this hands it the file, and it
+# becomes the popup. No spare (just used, or it died): the file runs the ordinary way.
+#   panel <file> [args…]
+#   panel --spare          start the spare, if there's none (at login: modules/autostart.lua)
+# Kept to the bare interpreter (-I -S, _socket): this part is on every click.
+import os, sys
+import _socket as sock
+
+RUN = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+
+
+def hand_over(argv):
+    import marshal
+    s = sock.socket(sock.AF_UNIX, sock.SOCK_STREAM)
+    s.settimeout(1)
+    s.connect(f"{RUN}/panel-spare.sock")
+    data = marshal.dumps((argv, os.getcwd(), dict(os.environ)))
+    fds = b"".join(fd.to_bytes(4, sys.byteorder) for fd in (0, 1, 2))
+    s.sendmsg([len(data).to_bytes(4, "little")], [(sock.SOL_SOCKET, sock.SCM_RIGHTS, fds)])
+    s.sendall(data)
+    return s.recv(1) == b"1"
+
+
+def start_spare():
+    """Its own systemd unit, never swapped out (MemorySwapMax: an idle process is the first to go, and the
+    click would wait for it to come back). KillMode: what a popup started outlives it."""
+    keep = [a for v in ("WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "HYPRLAND_INSTANCE_SIGNATURE", "PATH")
+            if v in os.environ for a in ("-E", v)]
+    # through a shell that doesn't wait: nothing left for this process (soon the popup) to reap
+    os.spawnvp(os.P_WAIT, "sh", ["sh", "-c", '"$@" >/dev/null 2>&1 &', "sh", "systemd-run", "--user", "--collect",
+                                 "--quiet", "-p", "MemorySwapMax=0", "-p", "KillMode=process", *keep, "python3",
+                                 os.path.expanduser("~/.local/lib/panels/panelspare.py")])
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--spare"]:
+        start_spare()
+    elif len(sys.argv) < 2:
+        sys.exit("usage: panel <file> [args…] | --spare")
+    else:
+        try:
+            done = hand_over(sys.argv[1:])
+        except OSError:
+            done = False
+        if not done:
+            start_spare()
+            os.execvp("python3", ["python3", *sys.argv[1:]])

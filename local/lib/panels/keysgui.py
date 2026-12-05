@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # keysgui.py — the shortcut list as a GTK window (Tokyo Night). Super + K opens it; running it
 # again closes it. Reads binds.lua, apps.conf and workspaces.conf live (keys.py does the parsing),
 # so it never goes stale. A bind shows its trailing "-- comment" as its description.

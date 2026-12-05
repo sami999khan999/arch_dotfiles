@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # launchergui.py — the app launcher as a GTK window (Tokyo Night), in place of walker's: Super + Space and the
 # bar's logo. Running it again closes it.
 #

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # setupsgui.py — Setups (Super + Ctrl + R, the bar's briefcase): work environments saved by name — which
 # windows, on which workspace, each Chrome window's tabs, each VS Code window's folder, each terminal's
 # folder, agentmux's project — and opened again in one go. `setupsgui.py --login` is the same panel after a

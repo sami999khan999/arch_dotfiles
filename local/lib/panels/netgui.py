@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # netgui.py — the network panel as a GTK window (Tokyo Night): the connection, live traffic and
 # its details. Running it again closes it. Also a section of the Control Center.
 #

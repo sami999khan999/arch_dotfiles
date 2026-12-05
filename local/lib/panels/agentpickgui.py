@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env panel
 # agentpickgui.py — agentmux's popups as GTK windows (Tokyo Night, the blurred backdrop of every
 # panel). agentmux runs them (`agentmux open`, Ctrl+Alt+N with more than one agent, Ctrl+Alt+K,
 # Ctrl+Alt+Q); running one again closes it. The choice goes back to agentmux: `agentmux project

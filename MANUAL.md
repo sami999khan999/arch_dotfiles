@@ -1151,6 +1151,10 @@ closes. Settings → Appearance → Panels: on / off, darkness, and Panel opacit
 (how solid the panel's own background is: lower shows more of the blur behind it; the blur is
 Appearance → Blur's, the windows').
 
+Popups open at once because the next one is already started: `local/bin/panel` (their `#!` line) hands the
+file to a waiting process (`panelspare.py`, about 70 MB, idle) that has Python, GTK and the graphics ready; a
+new one starts after each popup. Started at login; by hand: `panel --spare`. Without it popups still open, slower.
+
 | Panel | Opens with | Does |
 |---|---|---|
 | Apps (`launchergui.py`) | `Super + Space`, waybar logo | the app launcher, in place of walker's. Type to search: an app's name first (whole, its start, a word's start), then what it's for (generic name, keywords, command), then its letters in order (`ffx`: Firefox); an app's own actions too (`chrome incog`: New Incognito Window). The apps you open most come first, empty or searching (counts in `~/.local/state/launcher.json`, per PC). `=` calculates (`= 2^10`, `= sqrt(2)`; a plain `12*7` too): `Enter` copies the result. `@` searches the web; the last row offers it for anything typed. Apps open through uwsm, each in its own scope. Walker stays for emoji (`Super + Ctrl + E`) and the clipboard quick list (`Super + Ctrl + V`) |
